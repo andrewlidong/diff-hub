@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diff Hub — online diff tool</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Diff<span>Hub</span></h1>
+    <p class="tagline">Paste two texts, spot every change.</p>
+  </header>
+
+  <main>
+    <!-- Input view: two panes + the button. Hidden once a diff is shown. -->
+    <section id="input-view">
+      <div class="panes">
+        <label class="pane">
+          <span class="pane-title">Original text</span>
+          <textarea id="left-input" spellcheck="false"
+            placeholder="Paste the original text here…"></textarea>
+        </label>
+        <label class="pane">
+          <span class="pane-title">Changed text</span>
+          <textarea id="right-input" spellcheck="false"
+            placeholder="Paste the changed text here…"></textarea>
+        </label>
+      </div>
+      <div class="actions">
+        <button id="diff-button" class="primary">Find Difference</button>
+      </div>
+      <p id="input-error" class="error" hidden></p>
+    </section>
+
+    <!-- Result view: stats + the side-by-side diff. Hidden until a diff runs. -->
+    <section id="result-view" hidden>
+      <div class="result-bar">
+        <div id="stats"></div>
+        <div class="result-actions">
+          <button id="edit-button">Edit texts</button>
+        </div>
+      </div>
+      <div id="diff-output" class="diff"></div>
+    </section>
+  </main>
+
+  <footer>
+    Built for <a href="https://codingchallenges.fyi" rel="noopener">Coding
+    Challenge #125</a> — an online diff tool.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
