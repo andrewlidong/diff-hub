@@ -15,38 +15,103 @@ const leftInput = document.getElementById('left-input');
 const rightInput = document.getElementById('right-input');
 const diffButton = document.getElementById('diff-button');
 const editButton = document.getElementById('edit-button');
+const shareButton = document.getElementById('share-button');
+const shareUrl = document.getElementById('share-url');
 const inputError = document.getElementById('input-error');
 const statsEl = document.getElementById('stats');
 const outputEl = document.getElementById('diff-output');
 
-diffButton.addEventListener('click', async () => {
+/** Tiny fetch helper: JSON in, JSON out, server errors become exceptions. */
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Server error (${res.status})`);
+  }
+  return res.json();
+}
+
+async function runDiff() {
   inputError.hidden = true;
   diffButton.disabled = true;
   try {
-    const res = await fetch('/api/diff', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ left: leftInput.value, right: rightInput.value }),
+    const result = await postJson('/api/diff', {
+      left: leftInput.value,
+      right: rightInput.value,
     });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || `Server error (${res.status})`);
-    }
-    showResult(await res.json());
+    showResult(result);
   } catch (err) {
     inputError.textContent = err.message;
     inputError.hidden = false;
   } finally {
     diffButton.disabled = false;
   }
-});
+}
+
+diffButton.addEventListener('click', runDiff);
 
 editButton.addEventListener('click', () => {
   resultView.hidden = true;
   inputView.hidden = false;
 });
 
+shareButton.addEventListener('click', async () => {
+  shareButton.disabled = true;
+  try {
+    const { url } = await postJson('/api/share', {
+      left: leftInput.value,
+      right: rightInput.value,
+    });
+    // location.origin makes the relative /share/<id> a full, pasteable URL.
+    shareUrl.value = new URL(url, location.origin).href;
+    shareUrl.hidden = false;
+    shareUrl.select();
+    // Clipboard access can be denied (permissions, non-HTTPS) — the visible,
+    // pre-selected input is the fallback that always works.
+    try {
+      await navigator.clipboard.writeText(shareUrl.value);
+      shareButton.textContent = 'Copied!';
+    } catch {
+      shareButton.textContent = 'Copy manually';
+    }
+  } catch (err) {
+    shareButton.textContent = err.message;
+  } finally {
+    shareButton.disabled = false;
+  }
+});
+
+/**
+ * Deep-link support: opening /share/<id> serves this same page, so on load
+ * we check the path, pull the stored texts from the API, and run them
+ * through the exact same diff flow as a fresh paste.
+ */
+async function loadSharedDiff() {
+  const match = location.pathname.match(/^\/share\/([A-Za-z0-9_-]+)$/);
+  if (!match) return;
+  try {
+    const res = await fetch(`/api/share/${match[1]}`);
+    if (!res.ok) throw new Error('This shared diff does not exist (or expired).');
+    const { left, right } = await res.json();
+    leftInput.value = left;
+    rightInput.value = right;
+    await runDiff();
+  } catch (err) {
+    inputError.textContent = err.message;
+    inputError.hidden = false;
+  }
+}
+
+loadSharedDiff();
+
 function showResult({ rows, stats }) {
+  // A fresh diff invalidates any previously generated share link.
+  shareUrl.hidden = true;
+  shareButton.textContent = 'Share';
   renderStats(stats);
   renderRows(rows);
   inputView.hidden = true;

@@ -8,7 +8,9 @@
  * possible: the server can reproduce any diff from the stored inputs.
  */
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import { computeDiff } from './lib/diff.js';
+import { saveShare, loadShare } from './lib/store.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -27,6 +29,42 @@ app.post('/api/diff', (req, res) => {
       .json({ error: 'Body must be JSON with string fields "left" and "right".' });
   }
   res.json(computeDiff(left, right));
+});
+
+// --- Step 4: shareable links ------------------------------------------------
+// Sharing is split across three routes with distinct jobs:
+//   POST /api/share      store the two texts, hand back an ID
+//   GET  /share/:id      serve the normal app shell (a human clicked a link)
+//   GET  /api/share/:id  hand the stored texts to the app, which then diffs
+//                        them through the same path as a fresh paste
+
+app.post('/api/share', async (req, res, next) => {
+  const { left, right } = req.body ?? {};
+  if (typeof left !== 'string' || typeof right !== 'string') {
+    return res
+      .status(400)
+      .json({ error: 'Body must be JSON with string fields "left" and "right".' });
+  }
+  try {
+    const id = await saveShare(left, right);
+    res.status(201).json({ id, url: `/share/${id}` });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/share/:id', async (req, res, next) => {
+  try {
+    const record = await loadShare(req.params.id);
+    if (!record) return res.status(404).json({ error: 'No such shared diff.' });
+    res.json({ left: record.left, right: record.right });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/share/:id', (req, res) => {
+  res.sendFile(fileURLToPath(new URL('./public/index.html', import.meta.url)));
 });
 
 app.listen(PORT, () => {

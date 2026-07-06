@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Diff Hub — online diff tool</title>
-  <link rel="stylesheet" href="style.css" />
+  <!-- Absolute paths matter: this page is also served at /share/<id>, where
+       a relative "style.css" would wrongly resolve to /share/style.css. -->
+  <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <header>
@@ -38,6 +40,8 @@
       <div class="result-bar">
         <div id="stats"></div>
         <div class="result-actions">
+          <input id="share-url" readonly hidden aria-label="Share link" />
+          <button id="share-button">Share</button>
           <button id="edit-button">Edit texts</button>
         </div>
       </div>
@@ -50,6 +54,6 @@
     Challenge #125</a> — an online diff tool.
   </footer>
 
-  <script src="app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
