@@ -19,7 +19,10 @@ const PORT = process.env.PORT || 3000;
 // much a client can make us hold in memory (and how big the DP input gets).
 app.use(express.json({ limit: '2mb' }));
 
-app.use(express.static('public'));
+// Resolve public/ relative to this file, not the process's cwd, so
+// `node /path/to/server.js` works from any directory.
+const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
+app.use(express.static(PUBLIC_DIR));
 
 app.post('/api/diff', (req, res) => {
   const { left, right } = req.body ?? {};
@@ -64,7 +67,7 @@ app.get('/api/share/:id', async (req, res, next) => {
 });
 
 app.get('/share/:id', (req, res) => {
-  res.sendFile(fileURLToPath(new URL('./public/index.html', import.meta.url)));
+  res.sendFile('index.html', { root: PUBLIC_DIR });
 });
 
 app.listen(PORT, () => {
